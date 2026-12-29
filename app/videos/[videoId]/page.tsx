@@ -7,12 +7,12 @@ export const dynamic = "force-dynamic"
 
 type PageProps = {
   params: Promise<{ videoId: string }>
-  searchParams: Promise<{ date?: string; mode?: string }>
+  searchParams: Promise<{ date?: string; mode?: string; month?: string; year?: string }>
 }
 
 export default async function VideoDetailPage({ params, searchParams }: PageProps) {
   const { videoId } = await params
-  const { date, mode } = await searchParams
+  const { date, mode, month, year } = await searchParams
   const history = await getVideoHistory(videoId)
   if (!history) notFound()
 
@@ -21,10 +21,19 @@ export default async function VideoDetailPage({ params, searchParams }: PageProp
   const availableDates = [...new Set(history.snapshots.map((snapshot) => getKstDate(snapshot.observedAt)))].sort()
   const selectedDate = date || getKstDate(latest?.observedAt || null)
   const daySnapshots = history.snapshots.filter((snapshot) => getKstDate(snapshot.observedAt) === selectedDate)
-  const dailySnapshots = [...availableDates].reverse().map((availableDate) => history.snapshots.filter((snapshot) => getKstDate(snapshot.observedAt) === availableDate).at(-1)).filter((snapshot): snapshot is NonNullable<typeof snapshot> => Boolean(snapshot))
+  const allDailySnapshots = [...availableDates].reverse().map((availableDate) => history.snapshots.filter((snapshot) => getKstDate(snapshot.observedAt) === availableDate).at(-1)).filter((snapshot): snapshot is NonNullable<typeof snapshot> => Boolean(snapshot))
+  const latestKstDate = availableDates.at(-1) || getKstDate(new Date().toISOString())
+  const availableYears = [...new Set(availableDates.map((availableDate) => availableDate.slice(0, 4)))].sort().reverse()
+  const yearOptions = availableYears.length ? availableYears : [latestKstDate.slice(0, 4)]
+  const selectedYear = year && yearOptions.includes(year) ? year : latestKstDate.slice(0, 4)
+  const monthNumber = Number(month)
+  const selectedMonth = month && Number.isInteger(monthNumber) && monthNumber >= 1 && monthNumber <= 12 ? String(monthNumber).padStart(2, "0") : latestKstDate.slice(5, 7)
+  const dailyPeriod = `${selectedYear}-${selectedMonth}`
+  const dailySnapshots = allDailySnapshots.filter((snapshot) => getKstDate(snapshot.observedAt).startsWith(dailyPeriod))
   const displayedSnapshots = historyMode === "daily" ? dailySnapshots : daySnapshots
   const minDate = availableDates[0] || undefined
   const maxDate = availableDates.at(-1) || undefined
+  const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
   const formatDelta = (current: number | null, previous: number | null | undefined) => {
     if (current == null || previous == null || previous === undefined) return "—"
     const delta = current - previous
@@ -66,14 +75,29 @@ export default async function VideoDetailPage({ params, searchParams }: PageProp
             <div className="history-controls">
               <nav className="history-mode" aria-label="History view">
                 <a className={historyMode === "hourly" ? "active" : ""} href={`?date=${selectedDate}&mode=hourly`}>Hourly</a>
-                <a className={historyMode === "daily" ? "active" : ""} href={`?date=${selectedDate}&mode=daily`}>Daily</a>
+                <a className={historyMode === "daily" ? "active" : ""} href={`?year=${selectedYear}&month=${selectedMonth}&mode=daily`}>Daily</a>
               </nav>
               {historyMode === "hourly" ? <form className="history-calendar" method="get">
                 <input type="hidden" name="mode" value="hourly" />
                 <label htmlFor="history-date">Calendar day (KST)</label>
                 <input id="history-date" name="date" type="date" defaultValue={selectedDate} min={minDate} max={maxDate} />
                 <button className="button secondary" type="submit">View day</button>
-              </form> : <span className="history-note">One baseline per KST day</span>}
+              </form> : <form className="history-calendar" method="get">
+                <input type="hidden" name="mode" value="daily" />
+                <div className="history-field">
+                  <label htmlFor="history-year">Year</label>
+                  <select id="history-year" name="year" defaultValue={selectedYear}>
+                    {yearOptions.map((availableYear) => <option key={availableYear} value={availableYear}>{availableYear}</option>)}
+                  </select>
+                </div>
+                <div className="history-field">
+                  <label htmlFor="history-month">Month</label>
+                  <select id="history-month" name="month" defaultValue={selectedMonth}>
+                    {monthNames.map((monthName, index) => <option key={monthName} value={String(index + 1).padStart(2, "0")}>{monthName}</option>)}
+                  </select>
+                </div>
+                <button className="button secondary" type="submit">View month</button>
+              </form>}
             </div>
           </div>
           {displayedSnapshots.length ? (

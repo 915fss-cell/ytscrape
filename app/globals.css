@@ -121,6 +121,8 @@ h1 { font-size: clamp(28px, 4vw, 42px); letter-spacing: -.06em; margin: 8px 0 8p
 .history-calendar label { display: block; color: var(--muted); font: 10px 'DM Mono', monospace; text-transform: uppercase; }
 .history-calendar input { display: block; margin-top: 5px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-raised); color: var(--text); font: 12px 'DM Mono', monospace; }
 .history-calendar .button { padding: 8px 10px; }
+  .history-calendar .history-field { display: flex; flex-direction: column; gap: 5px; }
+  .history-calendar select { display: block; min-width: 120px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-raised); color: var(--text); font: 12px 'DM Mono', monospace; }
 .history-note { color: var(--muted); font: 10px 'DM Mono', monospace; text-transform: uppercase; }
 .delta-positive { color: #8bdc7a; font-weight: 700; }
 .delta-negative { color: #ff7b72; font-weight: 700; }
